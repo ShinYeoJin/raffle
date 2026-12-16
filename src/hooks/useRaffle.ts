@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Entry, Winner } from '../types';
-import { findCandidates, pickRandom, type Candidate } from '../lib/raffle';
+import { findCandidates, parseWords, pickRandom, type Candidate } from '../lib/raffle';
 import { loadStorage, saveStorage } from '../lib/storage';
 
 const SAMPLE_PASTE = `알파: 오늘 이벤트 정말 기대돼요!
@@ -10,29 +10,19 @@ const SAMPLE_PASTE = `알파: 오늘 이벤트 정말 기대돼요!
 알파: 또 참여할게요!
 엡실론: 경품 이벤트 최고예요`;
 
-function initialState() {
-  const stored = loadStorage();
-  if (stored) {
-    return { ...stored, isSample: false };
-  }
-  return {
-    entries: [] as Entry[],
-    pasteText: SAMPLE_PASTE,
-    winners: [] as Winner[],
-    isSample: true,
-  };
-}
-
 export interface RaffleState {
   entries: Entry[];
   pasteText: string;
   winners: Winner[];
   word: string;
+  activeWords: string[];
+  searched: boolean;
   eligible: Candidate[];
   excluded: Candidate[];
   spinning: boolean;
   spinName: string;
   lastWinner: string;
+  wordsDirty: boolean;
   isSample: boolean;
   confirmReset: boolean;
   setWord: (w: string) => void;
@@ -47,30 +37,49 @@ export interface RaffleState {
 }
 
 export function useRaffle(): RaffleState {
-  const init = initialState();
+  // Lazy init reads localStorage exactly once
+  const [entries, setEntries] = useState<Entry[]>(() => loadStorage()?.entries ?? []);
+  const [pasteText, setPasteTextState] = useState(() => loadStorage()?.pasteText ?? SAMPLE_PASTE);
+  const [winners, setWinners] = useState<Winner[]>(() => loadStorage()?.winners ?? []);
+  const [isSample, setIsSample] = useState(() => loadStorage() === null);
 
-  const [entries, setEntries] = useState<Entry[]>(init.entries);
-  const [pasteText, setPasteTextState] = useState(init.pasteText);
-  const [winners, setWinners] = useState<Winner[]>(init.winners);
-  const [isSample, setIsSample] = useState(init.isSample);
   const [word, setWord] = useState('');
-  const [eligible, setEligible] = useState<Candidate[]>([]);
-  const [excluded, setExcluded] = useState<Candidate[]>([]);
+  const [activeWords, setActiveWords] = useState<string[]>([]);
+  const [searched, setSearched] = useState(false);
   const [spinning, setSpinning] = useState(false);
   const [spinName, setSpinName] = useState('');
   const [lastWinner, setLastWinner] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
 
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
+  }, []);
+
   useEffect(() => {
     saveStorage({ entries, winners, pasteText });
   }, [entries, winners, pasteText]);
 
+  // eligible/excluded are derived — never stored in state
+  const { eligible, excluded } = useMemo(
+    () => findCandidates(entries, activeWords, winners),
+    [entries, activeWords, winners],
+  );
+
+  // Draw is blocked when the input box differs from last searched words
+  const wordsDirty = searched && parseWords(word).join('\x00') !== activeWords.join('\x00');
+
   const loadEntries = useCallback((next: Entry[]) => {
     setEntries(next);
     setIsSample(false);
-    setEligible([]);
-    setExcluded([]);
     setWord('');
+    setActiveWords([]);
+    setSearched(false);
     setLastWinner('');
   }, []);
 
@@ -80,81 +89,65 @@ export function useRaffle(): RaffleState {
   }, []);
 
   const search = useCallback(() => {
-    const { eligible: el, excluded: ex } = findCandidates(entries, word, winners);
-    setEligible(el);
-    setExcluded(ex);
+    const words = parseWords(word);
+    setActiveWords(words);
+    setSearched(true);
     setLastWinner('');
-  }, [entries, word, winners]);
+  }, [word]);
 
   const draw = useCallback(() => {
-    if (eligible.length === 0 || spinning) return;
+    if (eligible.length === 0 || spinning || wordsDirty) return;
 
-    // Pick winner before animation so the result is fixed
+    // Pick winner before animation so the result is determined upfront
     const winner = pickRandom(eligible);
+    const newWinner: Winner = { name: winner.name, word: activeWords.join(', '), at: Date.now() };
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const newWinner: Winner = { name: winner.name, word, at: Date.now() };
-
     if (reduced) {
-      setLastWinner(winner.name);
       setWinners(prev => [...prev, newWinner]);
-      const { eligible: el, excluded: ex } = findCandidates(entries, word, [
-        ...winners,
-        newWinner,
-      ]);
-      setEligible(el);
-      setExcluded(ex);
+      setLastWinner(winner.name);
       return;
     }
 
     setSpinning(true);
     const names = eligible.map(c => c.name);
     let tick = 0;
-    const interval = setInterval(() => {
+    intervalRef.current = setInterval(() => {
       setSpinName(names[tick % names.length]);
       tick++;
     }, 80);
 
-    setTimeout(() => {
-      clearInterval(interval);
+    timeoutRef.current = setTimeout(() => {
+      clearInterval(intervalRef.current!);
+      intervalRef.current = null;
       setSpinName('');
       setSpinning(false);
-      setLastWinner(winner.name);
       setWinners(prev => [...prev, newWinner]);
-      const { eligible: el, excluded: ex } = findCandidates(entries, word, [
-        ...winners,
-        newWinner,
-      ]);
-      setEligible(el);
-      setExcluded(ex);
+      setLastWinner(winner.name);
     }, 1500);
-  }, [eligible, entries, spinning, winners, word]);
+  }, [eligible, activeWords, spinning, wordsDirty]);
 
   const undo = useCallback(() => {
-    setWinners(prev => {
-      const next = prev.slice(0, -1);
-      const { eligible: el, excluded: ex } = findCandidates(entries, word, next);
-      setEligible(el);
-      setExcluded(ex);
-      return next;
-    });
-  }, [entries, word]);
+    setWinners(prev => prev.slice(0, -1));
+    setLastWinner('');
+  }, []);
 
   const askReset = useCallback(() => setConfirmReset(true), []);
   const cancelReset = useCallback(() => setConfirmReset(false), []);
   const confirmResetAction = useCallback(() => {
     setWinners([]);
-    setEligible([]);
-    setExcluded([]);
     setWord('');
+    setActiveWords([]);
+    setSearched(false);
     setSpinName('');
     setLastWinner('');
     setConfirmReset(false);
   }, []);
 
   return {
-    entries, pasteText, winners, word, eligible, excluded,
-    spinning, spinName, lastWinner, isSample, confirmReset,
+    entries, pasteText, winners, word, activeWords, searched,
+    eligible, excluded, spinning, spinName, lastWinner,
+    wordsDirty, isSample, confirmReset,
     setWord, setPasteText, loadEntries, search, draw,
     undo, askReset, cancelReset, confirmResetAction,
   };
