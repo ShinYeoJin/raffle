@@ -316,12 +316,17 @@ dialog.confirm-dialog {
   color: var(--text);
   border: 1px solid var(--danger);
   border-radius: var(--radius);
+  max-width: 360px;
+  width: 90vw;
+}
+
+/* Layout properties only apply when open — prevents overriding
+   the browser's `dialog:not([open]) { display: none }` default. */
+dialog.confirm-dialog[open] {
   display: flex;
   gap: 10px;
   align-items: center;
   flex-wrap: wrap;
-  max-width: 360px;
-  width: 90vw;
 }
 
 dialog.confirm-dialog::backdrop {
