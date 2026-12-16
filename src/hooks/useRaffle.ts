@@ -36,22 +36,12 @@ export interface RaffleState {
   confirmResetAction: () => void;
 }
 
-// Shared across the four lazy initializers below; holds the result of a single
-// loadStorage() call so we don't hit localStorage four times on mount.
-let _stored: ReturnType<typeof loadStorage> | undefined;
-
 export function useRaffle(): RaffleState {
-  // Each lazy initializer runs exactly once at mount (React guarantee).
-  // _stored is populated by the first one and reused by the rest.
-  const [entries, setEntries] = useState<Entry[]>(() => {
-    _stored = loadStorage();
-    return _stored?.entries ?? [];
-  });
-  const [pasteText, setPasteTextState] = useState<string>(
-    () => _stored?.pasteText ?? SAMPLE_PASTE,
-  );
-  const [winners, setWinners] = useState<Winner[]>(() => _stored?.winners ?? []);
-  const [isSample, setIsSample] = useState<boolean>(() => _stored === null);
+  const [stored] = useState(loadStorage);
+  const [entries, setEntries] = useState<Entry[]>(stored?.entries ?? []);
+  const [pasteText, setPasteTextState] = useState<string>(stored?.pasteText ?? SAMPLE_PASTE);
+  const [winners, setWinners] = useState<Winner[]>(stored?.winners ?? []);
+  const [isSample, setIsSample] = useState<boolean>(stored === null);
 
   const [word, setWord] = useState('');
   const [activeWords, setActiveWords] = useState<string[]>([]);
