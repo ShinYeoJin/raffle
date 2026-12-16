@@ -3,34 +3,35 @@ import { parsePaste, parseCsv, decodeFile } from '../lib/parse';
 import type { Entry } from '../types';
 
 interface Props {
+  entries: Entry[];
   pasteText: string;
   isSample: boolean;
   onPasteChange: (t: string) => void;
   onLoad: (entries: Entry[]) => void;
 }
 
-export function DataInput({ pasteText, isSample, onPasteChange, onLoad }: Props) {
+export function DataInput({ entries, pasteText, isSample, onPasteChange, onLoad }: Props) {
   const [tab, setTab] = useState<'paste' | 'csv'>('paste');
-  const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  function applyEntries(entries: Entry[]) {
-    if (entries.length === 0) {
+  // Computed from the entries prop so it persists across page refresh
+  const entryStatus = entries.length > 0
+    ? `글 ${entries.length}개, 작성자 ${new Set(entries.map(e => e.name)).size}명`
+    : '';
+
+  function applyEntries(next: Entry[]) {
+    if (next.length === 0) {
       setError('읽을 수 있는 글이 없습니다.');
-      setStatus('');
       return;
     }
-    const names = new Set(entries.map(e => e.name));
-    setStatus(`글 ${entries.length}개, 작성자 ${names.size}명`);
     setError('');
-    onLoad(entries);
+    onLoad(next);
   }
 
   function handlePasteLoad() {
-    const entries = parsePaste(pasteText);
-    applyEntries(entries);
+    applyEntries(parsePaste(pasteText));
   }
 
   async function handleFile(file: File) {
@@ -38,9 +39,12 @@ export function DataInput({ pasteText, isSample, onPasteChange, onLoad }: Props)
       setError('CSV 파일만 지원합니다.');
       return;
     }
-    const text = await decodeFile(file);
-    const entries = parseCsv(text);
-    applyEntries(entries);
+    try {
+      const text = await decodeFile(file);
+      applyEntries(parseCsv(text));
+    } catch {
+      setError('파일을 읽지 못했어요.');
+    }
   }
 
   function handleDrop(e: React.DragEvent) {
@@ -103,7 +107,7 @@ export function DataInput({ pasteText, isSample, onPasteChange, onLoad }: Props)
         </div>
       )}
 
-      {status && <p className="status-ok">{status}</p>}
+      {entryStatus && <p className="status-ok">{entryStatus}</p>}
       {error && <p className="status-err">{error}</p>}
     </section>
   );
