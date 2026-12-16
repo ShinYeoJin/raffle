@@ -23,12 +23,22 @@ export function parsePaste(text: string): Entry[] {
     }
 
     // colon separator (full-width ： included)
+    // Only treat as a new entry when the pre-colon part looks like a name:
+    // ≤20 chars and the line does not start with whitespace (guards against
+    // lines like "ㅋㅋ :)" being split into a fake new author).
     const colonIdx = line.search(/[：:]/);
-    if (colonIdx !== -1) {
-      const name = normalizeName(line.slice(0, colonIdx));
-      const content = line.slice(colonIdx + 1).trim();
-      if (name) entries.push({ name, text: content });
-      continue;
+    if (colonIdx !== -1 && colonIdx <= 20 && !/^[\s]/.test(line)) {
+      const rawBefore = line.slice(0, colonIdx);
+      // If the pre-colon part contains spaces it looks like natural text
+      // (e.g. "ㅋㅋ :)"), not a nickname — treat as continuation.
+      if (!/\s/.test(rawBefore)) {
+        const name = normalizeName(rawBefore);
+        const content = line.slice(colonIdx + 1).trim();
+        if (name) {
+          entries.push({ name, text: content });
+          continue;
+        }
+      }
     }
 
     // continuation line — append to previous entry

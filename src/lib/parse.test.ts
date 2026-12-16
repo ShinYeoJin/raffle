@@ -41,6 +41,20 @@ describe('parsePaste', () => {
     const result = parsePaste(': no name');
     expect(result).toHaveLength(0);
   });
+
+  it('treats "ㅋㅋ :)" as a continuation line, not a new author', () => {
+    const result = parsePaste('Alice: 안녕하세요\nㅋㅋ :)');
+    expect(result).toHaveLength(1);
+    expect(result[0].name).toBe('Alice');
+    expect(result[0].text).toBe('안녕하세요\nㅋㅋ :)');
+  });
+
+  it('rejects names longer than 20 chars before colon', () => {
+    const longName = 'a'.repeat(21);
+    const result = parsePaste(`${longName}: hello`);
+    // treated as continuation — no prior entry, so discarded
+    expect(result).toHaveLength(0);
+  });
 });
 
 describe('parseCsv', () => {
