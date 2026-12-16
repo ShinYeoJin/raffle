@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Winner } from '../types';
 
 interface Props {
@@ -16,6 +16,33 @@ export function WinnerList({
   onUndo, onAskReset, onCancelReset, onConfirmReset,
 }: Props) {
   const [copyMsg, setCopyMsg] = useState('');
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const resetBtnRef = useRef<HTMLButtonElement | null>(null);
+  const cancelBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  // Sync dialog open/closed state with confirmReset
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (confirmReset) {
+      dialog.showModal();
+      cancelBtnRef.current?.focus();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [confirmReset]);
+
+  // Handle Esc key and any other native close: treat as cancel and restore focus
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const handleClose = () => {
+      onCancelReset();
+      resetBtnRef.current?.focus();
+    };
+    dialog.addEventListener('close', handleClose);
+    return () => dialog.removeEventListener('close', handleClose);
+  }, [onCancelReset]);
 
   async function handleCopy() {
     const text = winners
@@ -56,18 +83,30 @@ export function WinnerList({
         <button onClick={onUndo} disabled={winners.length === 0 || spinning}>
           마지막 취소
         </button>
-        <button onClick={onAskReset} disabled={winners.length === 0 || spinning}>
+        <button
+          ref={resetBtnRef}
+          onClick={onAskReset}
+          disabled={winners.length === 0 || spinning}
+        >
           전체 초기화
         </button>
       </div>
 
-      {confirmReset && (
-        <div className="confirm-dialog" role="alertdialog" aria-modal="true">
-          <p>당첨 기록을 모두 삭제할까요?</p>
-          <button className="btn-danger" onClick={onConfirmReset}>삭제</button>
-          <button onClick={onCancelReset}>취소</button>
-        </div>
-      )}
+      <dialog ref={dialogRef} className="confirm-dialog">
+        <p>당첨 기록을 모두 삭제할까요?</p>
+        <button
+          className="btn-danger"
+          onClick={() => {
+            dialogRef.current?.close();
+            onConfirmReset();
+          }}
+        >
+          삭제
+        </button>
+        <button ref={cancelBtnRef} onClick={() => dialogRef.current?.close()}>
+          취소
+        </button>
+      </dialog>
     </section>
   );
 }

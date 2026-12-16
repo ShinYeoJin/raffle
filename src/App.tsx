@@ -16,6 +16,7 @@ export default function App() {
       <main className="main-grid">
         <div className="col-left">
           <DataInput
+            entries={raffle.entries}
             pasteText={raffle.pasteText}
             isSample={raffle.isSample}
             onPasteChange={raffle.setPasteText}

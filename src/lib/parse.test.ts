@@ -117,4 +117,18 @@ describe('parseCsv', () => {
     expect(result[0].name).toBe('홍길동');
     expect(result[0].text).toBe('안녕하세요');
   });
+
+  it('partial header: only name column recognised — second column is text', () => {
+    const csv = '닉네임,comments\nAlice,안녕';
+    const result = parseCsv(csv);
+    expect(result[0].name).toBe('Alice');
+    expect(result[0].text).toBe('안녕');
+  });
+
+  it('partial header: only text column recognised — first column is name', () => {
+    const csv = 'users,내용\nAlice,안녕';
+    const result = parseCsv(csv);
+    expect(result[0].name).toBe('Alice');
+    expect(result[0].text).toBe('안녕');
+  });
 });

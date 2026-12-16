@@ -310,18 +310,24 @@ button:disabled {
 .copy-msg { font-size: 0.85rem; color: #34c759; }
 
 /* Confirm dialog */
-.confirm-dialog {
-  margin-top: 12px;
-  padding: 16px;
+dialog.confirm-dialog {
+  padding: 24px;
   background: var(--bg);
+  color: var(--text);
   border: 1px solid var(--danger);
   border-radius: var(--radius);
   display: flex;
   gap: 10px;
   align-items: center;
   flex-wrap: wrap;
+  max-width: 360px;
+  width: 90vw;
 }
 
-.confirm-dialog p { flex: 1; min-width: 150px; }
+dialog.confirm-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+dialog.confirm-dialog p { flex: 1; min-width: 150px; }
 
 .tab-panel { display: flex; flex-direction: column; gap: 8px; }
