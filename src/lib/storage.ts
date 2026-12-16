@@ -12,7 +12,9 @@ export function loadStorage(): Stored | null {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;
-    return JSON.parse(raw) as Stored;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (!Array.isArray(parsed.entries) || !Array.isArray(parsed.winners)) return null;
+    return parsed as unknown as Stored;
   } catch {
     return null;
   }
