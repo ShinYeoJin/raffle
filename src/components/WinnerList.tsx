@@ -3,6 +3,7 @@ import type { Winner } from '../types';
 
 interface Props {
   winners: Winner[];
+  spinning: boolean;
   confirmReset: boolean;
   onUndo: () => void;
   onAskReset: () => void;
@@ -11,7 +12,7 @@ interface Props {
 }
 
 export function WinnerList({
-  winners, confirmReset,
+  winners, spinning, confirmReset,
   onUndo, onAskReset, onCancelReset, onConfirmReset,
 }: Props) {
   const [copyMsg, setCopyMsg] = useState('');
@@ -52,10 +53,10 @@ export function WinnerList({
           결과 복사
         </button>
         {copyMsg && <span className="copy-msg">{copyMsg}</span>}
-        <button onClick={onUndo} disabled={winners.length === 0}>
+        <button onClick={onUndo} disabled={winners.length === 0 || spinning}>
           마지막 취소
         </button>
-        <button onClick={onAskReset} disabled={winners.length === 0}>
+        <button onClick={onAskReset} disabled={winners.length === 0 || spinning}>
           전체 초기화
         </button>
       </div>

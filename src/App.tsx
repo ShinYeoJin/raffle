@@ -42,6 +42,7 @@ export default function App() {
 
           <WinnerList
             winners={raffle.winners}
+            spinning={raffle.spinning}
             confirmReset={raffle.confirmReset}
             onUndo={raffle.undo}
             onAskReset={raffle.askReset}
