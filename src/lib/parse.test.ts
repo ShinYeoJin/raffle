@@ -55,6 +55,23 @@ describe('parsePaste', () => {
     // treated as continuation — no prior entry, so discarded
     expect(result).toHaveLength(0);
   });
+
+  it('allows names with internal spaces — "하늘 고래: 영수"', () => {
+    const result = parsePaste('하늘 고래: 영수');
+    expect(result).toEqual([{ name: '하늘 고래', text: '영수' }]);
+  });
+
+  it('allows multi-word English names — "John Kim: hi"', () => {
+    const result = parsePaste('John Kim: hi');
+    expect(result).toEqual([{ name: 'John Kim', text: 'hi' }]);
+  });
+
+  it('treats a URL line as a continuation, not a new author', () => {
+    const result = parsePaste('Alice: 안녕\nhttps://example.com/abc');
+    expect(result).toHaveLength(1);
+    expect(result[0].name).toBe('Alice');
+    expect(result[0].text).toContain('https://example.com/abc');
+  });
 });
 
 describe('parseCsv', () => {

@@ -27,11 +27,14 @@ export function parsePaste(text: string): Entry[] {
     // ≤20 chars and the line does not start with whitespace (guards against
     // lines like "ㅋㅋ :)" being split into a fake new author).
     const colonIdx = line.search(/[：:]/);
-    if (colonIdx !== -1 && colonIdx <= 20 && !/^[\s]/.test(line)) {
+    if (colonIdx !== -1 && colonIdx <= 20) {
       const rawBefore = line.slice(0, colonIdx);
-      // If the pre-colon part contains spaces it looks like natural text
-      // (e.g. "ㅋㅋ :)"), not a nickname — treat as continuation.
-      if (!/\s/.test(rawBefore)) {
+      const afterColon = line.slice(colonIdx + 1, colonIdx + 3);
+      // Reject if the character immediately before the colon is a space
+      // ("ㅋㅋ :)" → continuation) while still allowing "하늘 고래: ..." as a name.
+      // Also reject URL-like patterns where the colon is followed by "//".
+      const charBeforeColon = rawBefore.at(-1) ?? '';
+      if (charBeforeColon !== ' ' && charBeforeColon !== '\t' && afterColon !== '//') {
         const name = normalizeName(rawBefore);
         const content = line.slice(colonIdx + 1).trim();
         if (name) {
