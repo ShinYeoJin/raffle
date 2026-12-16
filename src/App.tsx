@@ -25,13 +25,15 @@ export default function App() {
 
         <div className="col-right">
           <DrawStage
-            entries={raffle.entries}
             word={raffle.word}
+            activeWords={raffle.activeWords}
+            searched={raffle.searched}
             eligible={raffle.eligible}
             excluded={raffle.excluded}
             spinning={raffle.spinning}
             spinName={raffle.spinName}
             lastWinner={raffle.lastWinner}
+            wordsDirty={raffle.wordsDirty}
             hasEntries={raffle.entries.length > 0}
             onWordChange={raffle.setWord}
             onSearch={raffle.search}

@@ -275,6 +275,7 @@ button:disabled {
 }
 
 .no-candidates { color: var(--text-2); font-size: 0.9rem; margin-top: 8px; }
+.hint-dirty { color: #ff9f0a; font-size: 0.9rem; margin-top: 8px; }
 
 /* Winner list */
 .winner-list h2 { font-size: 1.1rem; margin-bottom: 12px; }

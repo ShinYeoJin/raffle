@@ -1,14 +1,15 @@
 import type { Candidate } from '../lib/raffle';
-import type { Entry } from '../types';
 
 interface Props {
-  entries: Entry[];
   word: string;
+  activeWords: string[];
+  searched: boolean;
   eligible: Candidate[];
   excluded: Candidate[];
   spinning: boolean;
   spinName: string;
   lastWinner: string;
+  wordsDirty: boolean;
   hasEntries: boolean;
   onWordChange: (w: string) => void;
   onSearch: () => void;
@@ -16,18 +17,13 @@ interface Props {
 }
 
 export function DrawStage({
-  entries, word, eligible, excluded,
-  spinning, spinName, lastWinner, hasEntries,
+  word, activeWords, searched,
+  eligible, excluded, spinning, spinName, lastWinner,
+  wordsDirty, hasEntries,
   onWordChange, onSearch, onDraw,
 }: Props) {
-  const searched = eligible.length > 0 || excluded.length > 0;
-
-  function getMatchingTexts(name: string): string[] {
-    const lower = word.toLowerCase();
-    return entries
-      .filter(e => e.name === name && e.text.toLowerCase().includes(lower))
-      .map(e => e.text);
-  }
+  const noMatches = searched && activeWords.length > 0
+    && eligible.length === 0 && excluded.length === 0;
 
   return (
     <section className="draw-stage">
@@ -37,7 +33,7 @@ export function DrawStage({
           value={word}
           onChange={e => onWordChange(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && onSearch()}
-          placeholder="추첨 단어 입력"
+          placeholder="추첨 단어 (여러 개는 쉼표로: 길동, 홍길동)"
           disabled={!hasEntries}
         />
         <button
@@ -49,10 +45,20 @@ export function DrawStage({
         </button>
       </div>
 
-      {searched && (
+      {wordsDirty && (
+        <p className="hint-dirty">찾기를 눌러 후보를 갱신하세요.</p>
+      )}
+
+      {searched && !wordsDirty && (
         <>
-          {eligible.length === 0 && !spinning && (
-            <p className="no-candidates">후보가 없습니다. 다른 단어를 입력해 보세요.</p>
+          {noMatches && (
+            <p className="no-candidates">
+              「{activeWords.join(', ')}」가 들어간 글이 없어요.
+            </p>
+          )}
+
+          {!noMatches && eligible.length === 0 && excluded.length > 0 && (
+            <p className="no-candidates">후보가 없습니다. 모두 이미 당첨된 분들이에요.</p>
           )}
 
           {eligible.length > 0 && (
@@ -61,11 +67,11 @@ export function DrawStage({
               <ul className="chip-list">
                 {eligible.map(c => (
                   <li key={c.name} className="chip">
-                    {c.name} <span className="chip-count">글 {c.count}개</span>
+                    {c.name} <span className="chip-count">글 {c.posts.length}개</span>
                     <details className="match-details">
                       <summary>원문 보기</summary>
                       <ul>
-                        {getMatchingTexts(c.name).map((t, i) => (
+                        {c.posts.map((t, i) => (
                           <li key={i}>{t}</li>
                         ))}
                       </ul>
