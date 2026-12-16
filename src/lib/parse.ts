@@ -70,10 +70,12 @@ export function parseCsv(csvText: string): Entry[] {
   const headerNameIdx = firstRow.findIndex(h => NAME_HEADERS.test(h));
   const headerTextIdx = firstRow.findIndex(h => TEXT_HEADERS.test(h));
 
-  if (headerNameIdx !== -1 && headerTextIdx !== -1) {
-    nameIdx = headerNameIdx;
-    textIdx = headerTextIdx;
+  // Treat as a header row when at least one column is recognised.
+  // The unrecognised column falls back to the first column not taken by the other.
+  if (headerNameIdx !== -1 || headerTextIdx !== -1) {
     dataStart = 1;
+    nameIdx = headerNameIdx !== -1 ? headerNameIdx : (headerTextIdx === 0 ? 1 : 0);
+    textIdx = headerTextIdx !== -1 ? headerTextIdx : (nameIdx === 0 ? 1 : 0);
   }
 
   const entries: Entry[] = [];
