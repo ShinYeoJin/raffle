@@ -18,7 +18,6 @@ export interface RaffleReducerState {
   spinning: boolean;
   spinName: string;
   lastWinner: string;
-  isSample: boolean;
   confirmReset: boolean;
 }
 
@@ -52,14 +51,13 @@ export function raffleReducer(
       return {
         ...state,
         entries: action.entries,
-        isSample: false,
         word: '',
         activeWords: [],
         searched: false,
         lastWinner: '',
       };
     case 'SET_PASTE':
-      return { ...state, pasteText: action.text, isSample: false };
+      return { ...state, pasteText: action.text };
     case 'SET_WORD':
       return { ...state, word: action.word };
     case 'SEARCH':

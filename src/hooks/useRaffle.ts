@@ -48,7 +48,6 @@ export function useRaffle(): RaffleState {
     spinning: false,
     spinName: '',
     lastWinner: '',
-    isSample: stored === null,
     confirmReset: false,
   }));
 
@@ -117,7 +116,9 @@ export function useRaffle(): RaffleState {
     spinName: state.spinName,
     lastWinner: state.lastWinner,
     wordsDirty,
-    isSample: state.isSample,
+    // isSample is derived: show sample badge whenever the textarea still holds the
+    // original sample text and no entries have been loaded yet.
+    isSample: state.entries.length === 0 && state.pasteText === SAMPLE_PASTE,
     confirmReset: state.confirmReset,
     setWord: (w) => dispatch({ type: 'SET_WORD', word: w }),
     setPasteText: (t) => dispatch({ type: 'SET_PASTE', text: t }),

@@ -18,7 +18,6 @@ const base: RaffleReducerState = {
   spinning: false,
   spinName: '',
   lastWinner: '',
-  isSample: true,
   confirmReset: false,
 };
 
@@ -33,7 +32,6 @@ describe('raffleReducer', () => {
     expect(s.activeWords).toEqual([]);
     expect(s.searched).toBe(false);
     expect(s.lastWinner).toBe('');
-    expect(s.isSample).toBe(false);
   });
 
   it('SEARCH parses word into activeWords', () => {
@@ -116,10 +114,9 @@ describe('raffleReducer', () => {
     expect(s.spinName).toBe('Bob');
   });
 
-  it('SET_PASTE sets isSample false', () => {
+  it('SET_PASTE updates pasteText', () => {
     const s = raffleReducer(base, { type: 'SET_PASTE', text: '커스텀 텍스트' });
     expect(s.pasteText).toBe('커스텀 텍스트');
-    expect(s.isSample).toBe(false);
   });
 });
 
