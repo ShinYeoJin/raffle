@@ -1,0 +1,83 @@
+import Papa from 'papaparse';
+import type { Entry } from '../types';
+
+const NAME_HEADERS = /닉네임|이름|작성자|아이디|계정|name|user|author|handle|username/i;
+const TEXT_HEADERS = /내용|본문|글|댓글|text|content|comment|post|tweet|body/i;
+
+export function normalizeName(raw: string): string {
+  return raw.trim().replace(/\s+/g, ' ');
+}
+
+export function parsePaste(text: string): Entry[] {
+  const entries: Entry[] = [];
+  for (const line of text.split('\n')) {
+    if (!line.trim()) continue;
+
+    // tab-separated (spreadsheet paste)
+    const tabIdx = line.indexOf('\t');
+    if (tabIdx !== -1) {
+      const name = normalizeName(line.slice(0, tabIdx));
+      const content = line.slice(tabIdx + 1).trim();
+      if (name) entries.push({ name, text: content });
+      continue;
+    }
+
+    // colon separator (full-width ： included)
+    const colonIdx = line.search(/[：:]/);
+    if (colonIdx !== -1) {
+      const name = normalizeName(line.slice(0, colonIdx));
+      const content = line.slice(colonIdx + 1).trim();
+      if (name) entries.push({ name, text: content });
+      continue;
+    }
+
+    // continuation line — append to previous entry
+    if (entries.length > 0) {
+      entries[entries.length - 1] = {
+        ...entries[entries.length - 1],
+        text: entries[entries.length - 1].text + '\n' + line.trim(),
+      };
+    }
+  }
+  return entries;
+}
+
+export function parseCsv(csvText: string): Entry[] {
+  const result = Papa.parse<string[]>(csvText.replace(/^﻿/, ''), {
+    skipEmptyLines: true,
+  });
+  const rows = result.data;
+  if (rows.length === 0) return [];
+
+  const firstRow = rows[0];
+  let nameIdx = 0;
+  let textIdx = 1;
+  let dataStart = 0;
+
+  const headerNameIdx = firstRow.findIndex(h => NAME_HEADERS.test(h));
+  const headerTextIdx = firstRow.findIndex(h => TEXT_HEADERS.test(h));
+
+  if (headerNameIdx !== -1 && headerTextIdx !== -1) {
+    nameIdx = headerNameIdx;
+    textIdx = headerTextIdx;
+    dataStart = 1;
+  }
+
+  const entries: Entry[] = [];
+  for (let i = dataStart; i < rows.length; i++) {
+    const row = rows[i];
+    const name = normalizeName(row[nameIdx] ?? '');
+    const text = (row[textIdx] ?? '').trim();
+    if (name) entries.push({ name, text });
+  }
+  return entries;
+}
+
+export async function decodeFile(file: File): Promise<string> {
+  const buf = await file.arrayBuffer();
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(buf);
+  } catch {
+    return new TextDecoder('euc-kr').decode(buf);
+  }
+}
