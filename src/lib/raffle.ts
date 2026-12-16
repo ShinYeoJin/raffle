@@ -2,22 +2,36 @@ import type { Entry, Winner } from '../types';
 
 export interface Candidate {
   name: string;
-  count: number;
+  posts: string[];
+}
+
+export function parseWords(input: string): string[] {
+  return [
+    ...new Set(
+      input
+        .split(',')
+        .map(w => w.trim())
+        .filter(w => w.length > 0),
+    ),
+  ];
 }
 
 export function findCandidates(
   entries: Entry[],
-  word: string,
+  words: string[],
   winners: Winner[],
 ): { eligible: Candidate[]; excluded: Candidate[] } {
-  if (!word.trim()) return { eligible: [], excluded: [] };
+  if (words.length === 0) return { eligible: [], excluded: [] };
 
-  const lower = word.toLowerCase();
-  const matchMap = new Map<string, number>();
+  const lowers = words.map(w => w.toLowerCase());
+  const matchMap = new Map<string, string[]>();
 
   for (const e of entries) {
-    if (e.text.toLowerCase().includes(lower)) {
-      matchMap.set(e.name, (matchMap.get(e.name) ?? 0) + 1);
+    const textLower = e.text.toLowerCase();
+    if (lowers.some(w => textLower.includes(w))) {
+      const posts = matchMap.get(e.name) ?? [];
+      posts.push(e.text);
+      matchMap.set(e.name, posts);
     }
   }
 
@@ -25,11 +39,11 @@ export function findCandidates(
   const eligible: Candidate[] = [];
   const excluded: Candidate[] = [];
 
-  for (const [name, count] of matchMap) {
+  for (const [name, posts] of matchMap) {
     if (winnerNames.has(name)) {
-      excluded.push({ name, count });
+      excluded.push({ name, posts });
     } else {
-      eligible.push({ name, count });
+      eligible.push({ name, posts });
     }
   }
 
