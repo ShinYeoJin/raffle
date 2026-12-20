@@ -27,7 +27,7 @@ export function parsePaste(text: string): Entry[] {
     // ≤20 chars and the line does not start with whitespace (guards against
     // lines like "ㅋㅋ :)" being split into a fake new author).
     const colonIdx = line.search(/[：:]/);
-    if (colonIdx !== -1 && colonIdx <= 20) {
+    if (colonIdx !== -1 && [...line.slice(0, colonIdx)].length <= 80) {
       const rawBefore = line.slice(0, colonIdx);
       const afterColon = line.slice(colonIdx + 1, colonIdx + 3);
       // Reject if the character immediately before the colon is a space
