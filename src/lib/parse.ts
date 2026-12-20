@@ -24,8 +24,7 @@ export function parsePaste(text: string): Entry[] {
 
     // colon separator (full-width ： included)
     // Only treat as a new entry when the pre-colon part looks like a name:
-    // ≤20 chars and the line does not start with whitespace (guards against
-    // lines like "ㅋㅋ :)" being split into a fake new author).
+    // ≤80 Unicode code points (covers "이름(@아이디)" format used on X/Twitter).
     const colonIdx = line.search(/[：:]/);
     if (colonIdx !== -1 && [...line.slice(0, colonIdx)].length <= 80) {
       const rawBefore = line.slice(0, colonIdx);
