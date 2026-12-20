@@ -66,40 +66,21 @@ describe('parsePaste', () => {
     expect(result).toEqual([{ name: 'John Kim', text: 'hi' }]);
   });
 
-  it('recognises "이름(@아이디)" nicknames longer than 20 chars', () => {
-    const result = parsePaste('w/♥위랑해♥(@happy_wego_day): 시우');
-    expect(result).toEqual([{ name: 'w/♥위랑해♥(@happy_wego_day)', text: '시우' }]);
+  it('recognises X-style "이름(@아이디)" nickname longer than 20 chars', () => {
+    const result = parsePaste('w/♥가나다라♥(@sample_user_01): 길동');
+    expect(result).toEqual([{ name: 'w/♥가나다라♥(@sample_user_01)', text: '길동' }]);
   });
 
-  it('recognises nickname with emoji — "위고집사🐺(@wego6_wolf)"', () => {
-    const result = parsePaste('위고집사🐺(@wego6_wolf): 시우');
-    expect(result).toEqual([{ name: '위고집사🐺(@wego6_wolf)', text: '시우' }]);
+  it('recognises nickname with emoji — counts by code points, not bytes', () => {
+    const result = parsePaste('테스트유저🐺(@sample_user_02): 영수');
+    expect(result).toEqual([{ name: '테스트유저🐺(@sample_user_02)', text: '영수' }]);
   });
 
-  it('parses 14-line X-format paste with correct authors and texts', () => {
-    const input = [
-      '백숙(@qortnr_qortnr_): 시우, 우연, 태강, 제로, 쿠우타',
-      '구리누나(@kutagool): 쿠우타',
-      'Gonumber(@Wego0404): 시우, 우연, 태강, 제로, 쿠우타',
-      '땡구르르(@wegoDDaeng): 시우',
-      '먼지ᯓ★(@Dust_sprite_): 시우',
-      '피노`*｡･(@pine_noir4): 시우, 우연, 태강, 제로, 쿠우타',
-      '위고해(@wego6_hae): 시우',
-      'w/♥위랑해♥(@happy_wego_day): 시우',
-      '위고집사🐺(@wego6_wolf): 시우, 우연, 태강, 제로, 쿠우타',
-      '시로(@siro_wHearts): 시우, 우연, 태강, 제로, 쿠우타',
-      '황금사과(@mamui79): 시우, 우연, 태강, 제로, 쿠우타',
-      '과묵(@_GwaMuk): 태강',
-      '움뭄21(@ummum21): 시우, 우연, 태강, 제로, 쿠우타',
-      '두부상은진리다(@Tofufacetrue): 시우, 쿠우타',
-    ].join('\n');
-
-    const result = parsePaste(input);
-    expect(result).toHaveLength(14);
-    expect(result[6]).toEqual({ name: '위고해(@wego6_hae)', text: '시우' });
-    expect(result[7]).toEqual({ name: 'w/♥위랑해♥(@happy_wego_day)', text: '시우' });
-    expect(result[12]).toEqual({ name: '움뭄21(@ummum21)', text: '시우, 우연, 태강, 제로, 쿠우타' });
-    expect(result[13]).toEqual({ name: '두부상은진리다(@Tofufacetrue)', text: '시우, 쿠우타' });
+  it('long X-style nickname is not merged into the previous entry', () => {
+    const result = parsePaste('Alice: 안녕\nw/♥가나다라♥(@sample_user_01): 길동');
+    expect(result).toHaveLength(2);
+    expect(result[0]).toEqual({ name: 'Alice', text: '안녕' });
+    expect(result[1]).toEqual({ name: 'w/♥가나다라♥(@sample_user_01)', text: '길동' });
   });
 
   it('treats a URL line as a continuation, not a new author', () => {
